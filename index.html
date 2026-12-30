@@ -251,20 +251,175 @@
   </div>
 </section>
 
+
 <section class="section" id="events">
   <h2>Upcoming Events</h2>
 
   <p class="section-intro">
-    Our live event listings will appear here once the
-    existing event database is connected.
+    Discover upcoming events and get your tickets with Emkay Event App.
   </p>
 
-  <div class="feature">
+  <div id="eventsLoading" class="feature">
     <div class="icon">📅</div>
-    <h3>Discover Upcoming Events</h3>
-    <p>Event listings and ticket booking will be connected in the next development stage.</p>
+    <h3>Loading Events...</h3>
+    <p>Please wait while we retrieve the latest events.</p>
+  </div>
+
+  <div id="eventsList" class="events-grid"></div>
+
+  <div id="eventsError" class="feature" style="display:none;">
+    <div class="icon">⚠️</div>
+    <h3>Events Temporarily Unavailable</h3>
+    <p>Please refresh the page and try again.</p>
   </div>
 </section>
+
+<style>
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.event-card {
+  background: #fff;
+  color: #172033;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(0,0,0,.12);
+}
+
+.event-card img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+}
+
+.event-card-content {
+  padding: 20px;
+}
+
+.event-card h3 {
+  margin: 0 0 12px;
+}
+
+.event-meta {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.event-ticket {
+  font-weight: bold;
+  color: #0755b5;
+  margin-top: 14px;
+}
+
+.event-button {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 12px 20px;
+  background: #0755b5;
+  color: white;
+  text-decoration: none;
+  border-radius: 7px;
+}
+</style>
+
+<script>
+const EMKAY_API_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_EXEC_URL_HERE";
+
+function loadEmkayEvents() {
+  const loading = document.getElementById("eventsLoading");
+  const list = document.getElementById("eventsList");
+  const error = document.getElementById("eventsError");
+
+  const callbackName =
+    "emkayEvents_" + Date.now();
+
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+    document.getElementById(callbackName)?.remove();
+
+    loading.style.display = "none";
+
+    if (!data || !Array.isArray(data.events)) {
+      error.style.display = "block";
+      return;
+    }
+
+    if (data.events.length === 0) {
+      list.innerHTML =
+        "<div class='feature'><h3>No Upcoming Events</h3><p>Please check back soon.</p></div>";
+      return;
+    }
+
+    list.innerHTML = data.events.map(event => {
+      const tickets = event.ticketTypes || [];
+
+      const lowestPrice = tickets.length
+        ? Math.min(...tickets.map(t => Number(t.Price) || 0))
+        : null;
+
+      const date = event.StartDate || "Date to be announced";
+
+      const banner = event.BannerURL
+        ? `<img src="${escapeEventHTML(event.BannerURL)}" alt="${escapeEventHTML(event.Title)}">`
+        : "";
+
+      return `
+        <article class="event-card">
+          ${banner}
+          <div class="event-card-content">
+            <h3>${escapeEventHTML(event.Title)}</h3>
+            <p class="event-meta">📅 ${escapeEventHTML(date)}</p>
+            <p class="event-meta">📍 ${escapeEventHTML(event.Venue || "")}</p>
+            <p class="event-meta">${escapeEventHTML(event.Address || "")}</p>
+            <p class="event-ticket">
+              ${lowestPrice === null
+                ? "Ticket prices coming soon"
+                : "Tickets from " + escapeEventHTML(data.currency) + " " + lowestPrice.toFixed(2)}
+            </p>
+            <a class="event-button"
+               href="${EMKAY_API_URL}?event=${encodeURIComponent(event.EventID)}"
+               target="_blank" rel="noopener">
+               View Event & Book
+            </a>
+          </div>
+        </article>
+      `;
+    }).join("");
+  };
+
+  const script = document.createElement("script");
+  script.id = callbackName;
+  script.src =
+    EMKAY_API_URL +
+    "?api=events&callback=" +
+    encodeURIComponent(callbackName);
+
+  script.onerror = function() {
+    delete window[callbackName];
+    loading.style.display = "none";
+    error.style.display = "block";
+  };
+
+  document.body.appendChild(script);
+}
+
+function escapeEventHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+loadEmkayEvents();
+</script>
+
 
 <section class="cta" id="contact">
   <h2>Your Next Experience Starts Here</h2>

@@ -502,14 +502,13 @@ function loadEmkayEvents() {
 
           ${tickets}
 
-          <a
-            class="btn"
-            href="${EMKAY_API_URL}?event=${encodeURIComponent(event.EventID)}"
-            target="_blank"
-            rel="noopener"
-          >
-            Book Tickets
-          </a>
+<button
+  class="btn"
+  onclick="openBooking('${escapeEventText(event.EventID)}')"
+>
+  Book Tickets
+</button>
+
         </article>
       `;
     }).join('');

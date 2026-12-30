@@ -327,8 +327,9 @@
 </style>
 <script>
 
-
+const EMKAY_API_URL = 'https://script.google.com/macros/s/AKfycbxPyeTTSaYy6DWJ-kp-vs2y7UPuChd-omqg5rPLNmuq6a8xJoiyWnwbRRZ2TGzTL_MxEg/exec';
 function loadEmkayEvents() {
+  
   const loading = document.getElementById("eventsLoading");
   const list = document.getElementById("eventsList");
   const error = document.getElementById("eventsError");
@@ -381,7 +382,7 @@ function loadEmkayEvents() {
             </p>
            <button
   class="btn"
-  onclick="openBooking('${escapeEventText(event.EventID)}')"
+onclick="openBooking('${escapeEventHTML(event.EventID)}')"
 >
   Book Tickets
 </button>
@@ -435,113 +436,6 @@ loadEmkayEvents();
 </footer>
 
 
-<script>
-const EMKAY_API_URL = 'https://script.google.com/macros/s/AKfycbxPyeTTSaYy6DWJ-kp-vs2y7UPuChd-omqg5rPLNmuq6a8xJoiyWnwbRRZ2TGzTL_MxEg/exec';
-
-function loadEmkayEvents() {
-  const loading = document.getElementById('eventsLoading');
-  const list = document.getElementById('eventsList');
-  const error = document.getElementById('eventsError');
-
-  loading.style.display = 'block';
-  list.innerHTML = '';
-  error.style.display = 'none';
-
-  const callback = 'emkayEvents_' + Date.now();
-
-  window[callback] = function(data) {
-    delete window[callback];
-    loading.style.display = 'none';
-
-    if (!data || !Array.isArray(data.events)) {
-      error.style.display = 'block';
-      return;
-    }
-
-    if (!data.events.length) {
-      list.innerHTML = '<p>No upcoming events at the moment.</p>';
-      return;
-    }
-
-    list.innerHTML = data.events.map(event => {
-      const banner = event.BannerURL ||
-        'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=900';
-
-      const tickets = (event.ticketTypes || []).map(ticket => {
-        const remaining = Math.max(
-          0,
-          Number(ticket.Quantity) - Number(ticket.Sold)
-        );
-
-        return `
-          <p>
-            <strong>${escapeEventText(ticket.Name)}</strong>
-            — ${escapeEventText(data.currency)} ${Number(ticket.Price).toFixed(2)}
-            (${remaining} available)
-          </p>
-        `;
-      }).join('');
-
-      return `
-        <article class="feature event-card">
-          <img
-            src="${escapeEventText(banner)}"
-            alt="${escapeEventText(event.Title)}"
-            style="width:100%;height:220px;object-fit:cover;border-radius:12px;"
-          >
-
-          <h3>${escapeEventText(event.Title)}</h3>
-
-          <p>${escapeEventText(event.Category || '')}</p>
-
-          <p>${escapeEventText(event.StartDate || '')}</p>
-
-          <p>${escapeEventText(event.Venue || event.Address || '')}</p>
-
-          <p>${escapeEventText(event.Description || '')}</p>
-
-          ${tickets}
-
-<button
-  class="btn"
-  onclick="openBooking('${escapeEventText(event.EventID)}')"
->
-  Book Tickets
-</button>
-
-        </article>
-      `;
-    }).join('');
-  };
-
-  const script = document.createElement('script');
-
-  script.src = EMKAY_API_URL +
-    '?api=events&callback=' + callback;
-
-  script.onerror = function() {
-    delete window[callback];
-    loading.style.display = 'none';
-    error.style.display = 'block';
-  };
-
-  document.body.appendChild(script);
-}
-
-function escapeEventText(value) {
-  return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
-    return {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[c];
-  });
-}
-
-document.addEventListener('DOMContentLoaded', loadEmkayEvents);
-</script>
 
 <style>
   #bookingOverlay {

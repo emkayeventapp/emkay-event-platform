@@ -325,7 +325,114 @@
   border-radius: 7px;
 }
 </style>
+<script>
 
+
+function loadEmkayEvents() {
+  const loading = document.getElementById("eventsLoading");
+  const list = document.getElementById("eventsList");
+  const error = document.getElementById("eventsError");
+
+  const callbackName =
+    "emkayEvents_" + Date.now();
+
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+    document.getElementById(callbackName)?.remove();
+
+    loading.style.display = "none";
+
+    if (!data || !Array.isArray(data.events)) {
+      error.style.display = "block";
+      return;
+    }
+
+    if (data.events.length === 0) {
+      list.innerHTML =
+        "<div class='feature'><h3>No Upcoming Events</h3><p>Please check back soon.</p></div>";
+      return;
+    }
+
+    list.innerHTML = data.events.map(event => {
+      const tickets = event.ticketTypes || [];
+
+      const lowestPrice = tickets.length
+        ? Math.min(...tickets.map(t => Number(t.Price) || 0))
+        : null;
+
+      const date = event.StartDate || "Date to be announced";
+
+      const banner = event.BannerURL
+        ? `<img src="${escapeEventHTML(event.BannerURL)}" alt="${escapeEventHTML(event.Title)}">`
+        : "";
+
+      return `
+        <article class="event-card">
+          ${banner}
+          <div class="event-card-content">
+            <h3>${escapeEventHTML(event.Title)}</h3>
+            <p class="event-meta">📅 ${escapeEventHTML(date)}</p>
+            <p class="event-meta">📍 ${escapeEventHTML(event.Venue || "")}</p>
+            <p class="event-meta">${escapeEventHTML(event.Address || "")}</p>
+            <p class="event-ticket">
+              ${lowestPrice === null
+                ? "Ticket prices coming soon"
+                : "Tickets from " + escapeEventHTML(data.currency) + " " + lowestPrice.toFixed(2)}
+            </p>
+           <button
+  class="btn"
+  onclick="openBooking('${escapeEventText(event.EventID)}')"
+>
+  Book Tickets
+</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+  };
+
+  const script = document.createElement("script");
+  script.id = callbackName;
+  script.src =
+    EMKAY_API_URL +
+    "?api=events&callback=" +
+    encodeURIComponent(callbackName);
+
+  script.onerror = function() {
+    delete window[callbackName];
+    loading.style.display = "none";
+    error.style.display = "block";
+  };
+
+  document.body.appendChild(script);
+}
+
+function escapeEventHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+loadEmkayEvents();
+</script>
+
+
+<section class="cta" id="contact">
+  <h2>Your Next Experience Starts Here</h2>
+  <p>Welcome to Emkay Event App.</p>
+</section>
+
+<footer>
+  <strong>EMKAY EVENT APP</strong>
+  <br>
+  Events · Tickets · Reservations
+  <br>
+  © 2026 Emkay Event App. All rights reserved.
+</footer>
 
 
 <script>
